@@ -1,8 +1,11 @@
 import { MedusaError } from "@medusajs/framework/utils"
 import {
+  constructEvent,
   Shiplico,
   type Order,
   type OrderParams,
+  type WebhookEvent,
+  type WebhookHeaders,
 } from "@shiplico/sdk"
 
 export type ShiplicoPluginOptions = {
@@ -10,6 +13,8 @@ export type ShiplicoPluginOptions = {
   apiKey: string
   /** The address of Shiplico, with "api." in front of its name. */
   apiUrl: string
+  /** The secret of the webhook address. It starts with "whsec_". */
+  webhookSecret?: string
   /** Medusa has no unit of weight. Without this option, Shiplico uses the unit of its settings. */
   weightUnit?: "kg" | "g" | "lb" | "oz"
 }
@@ -41,5 +46,12 @@ export default class ShiplicoModuleService {
 
   async retrieveOrder(id: string): Promise<Order> {
     return await this.client.orders.retrieve(id)
+  }
+
+  /**
+   * Checks the signature of a message, then reads it.
+   */
+  readEvent(body: string | Buffer, headers: WebhookHeaders): WebhookEvent {
+    return constructEvent(body, headers, this.options.webhookSecret ?? "")
   }
 }
