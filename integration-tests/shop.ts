@@ -1,0 +1,165 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
+import {
+  ContainerRegistrationKeys,
+  Modules,
+  ProductStatus,
+} from "@medusajs/framework/utils"
+import {
+  addShippingMethodToCartWorkflow,
+  completeCartWorkflow,
+  createCartWorkflow,
+  createPaymentCollectionForCartWorkflow,
+  createPaymentSessionsWorkflow,
+  createProductsWorkflow,
+  createRegionsWorkflow,
+  createSalesChannelsWorkflow,
+  createShippingOptionsWorkflow,
+  createShippingProfilesWorkflow,
+  createStockLocationsWorkflow,
+  linkSalesChannelsToStockLocationWorkflow,
+} from "@medusajs/medusa/core-flows"
+
+export type Shop = {
+  regionId: string
+  salesChannelId: string
+  shippingOptionId: string
+  variantId: string
+}
+
+export async function createShop(container: MedusaContainer): Promise<Shop> {
+  const link = container.resolve(ContainerRegistrationKeys.LINK)
+  const fulfillment = container.resolve(Modules.FULFILLMENT)
+
+  const { result: [region] } = await createRegionsWorkflow(container).run({
+    input: {
+      regions: [
+        {
+          name: "United States",
+          currency_code: "usd",
+          countries: ["us"],
+          payment_providers: ["pp_system_default"],
+        },
+      ],
+    },
+  })
+  const { result: [channel] } = await createSalesChannelsWorkflow(container).run({
+    input: { salesChannelsData: [{ name: "Shop" }] },
+  })
+  const { result: [location] } = await createStockLocationsWorkflow(container).run({
+    input: { locations: [{ name: "Warehouse" }] },
+  })
+  const { result: [profile] } = await createShippingProfilesWorkflow(container).run({
+    input: { data: [{ name: "Default", type: "default" }] },
+  })
+  const set = await fulfillment.createFulfillmentSets({
+    name: "Delivery",
+    type: "shipping",
+    service_zones: [
+      {
+        name: "United States",
+        geo_zones: [{ country_code: "us", type: "country" }],
+      },
+    ],
+  })
+  await link.create([
+    {
+      [Modules.STOCK_LOCATION]: { stock_location_id: location.id },
+      [Modules.FULFILLMENT]: { fulfillment_provider_id: "manual_manual" },
+    },
+    {
+      [Modules.STOCK_LOCATION]: { stock_location_id: location.id },
+      [Modules.FULFILLMENT]: { fulfillment_set_id: set.id },
+    },
+  ])
+  await linkSalesChannelsToStockLocationWorkflow(container).run({
+    input: { id: location.id, add: [channel.id] },
+  })
+  const { result: [option] } = await createShippingOptionsWorkflow(container).run({
+    input: [
+      {
+        name: "Express delivery",
+        price_type: "flat",
+        provider_id: "manual_manual",
+        service_zone_id: set.service_zones[0].id,
+        shipping_profile_id: profile.id,
+        type: { label: "Express", description: "In 24 hours", code: "express" },
+        prices: [{ currency_code: "usd", amount: 10 }],
+        rules: [
+          { attribute: "enabled_in_store", value: "true", operator: "eq" },
+          { attribute: "is_return", value: "false", operator: "eq" },
+        ],
+      },
+    ],
+  })
+  const { result: [product] } = await createProductsWorkflow(container).run({
+    input: {
+      products: [
+        {
+          title: "Mug",
+          status: ProductStatus.PUBLISHED,
+          shipping_profile_id: profile.id,
+          weight: 400,
+          options: [{ title: "Size", values: ["One"] }],
+          variants: [
+            {
+              title: "One",
+              options: { Size: "One" },
+              manage_inventory: false,
+              prices: [{ currency_code: "usd", amount: 20 }],
+            },
+          ],
+          sales_channels: [{ id: channel.id }],
+        },
+      ],
+    },
+  })
+
+  return {
+    regionId: region.id,
+    salesChannelId: channel.id,
+    shippingOptionId: option.id,
+    variantId: product.variants[0].id,
+  }
+}
+
+export async function placeOrder(
+  container: MedusaContainer,
+  shop: Shop
+): Promise<string> {
+  const { result: cart } = await createCartWorkflow(container).run({
+    input: {
+      region_id: shop.regionId,
+      sales_channel_id: shop.salesChannelId,
+      email: "buyer@example.com",
+      items: [{ variant_id: shop.variantId, quantity: 2 }],
+      shipping_address: {
+        first_name: "Alix",
+        last_name: "Example",
+        address_1: "1 Test Street",
+        city: "Austin",
+        province: "us-tx",
+        postal_code: "78701",
+        country_code: "us",
+        phone: "+15125550100",
+      },
+    },
+  })
+  await addShippingMethodToCartWorkflow(container).run({
+    input: { cart_id: cart.id, options: [{ id: shop.shippingOptionId }] },
+  })
+  const { result: collection } =
+    await createPaymentCollectionForCartWorkflow(container).run({
+      input: { cart_id: cart.id },
+    })
+  await createPaymentSessionsWorkflow(container).run({
+    input: {
+      payment_collection_id: collection.id,
+      provider_id: "pp_system_default",
+    },
+  })
+  const { result: order } = await completeCartWorkflow(container).run({
+    input: { id: cart.id },
+  })
+
+  return order.id
+}
