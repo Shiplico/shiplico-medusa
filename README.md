@@ -91,3 +91,21 @@ sendOrderToShiplicoWorkflow.hooks.orderDescribed(async ({ order }) => {
 ```
 
 `pickupPoint` has six digits. `pickupNetwork` is `colissimo` or `mondial_relay`. The hook can change every field of the order. The page "API" of the Shiplico documentation lists the fields.
+
+## Events
+
+The plugin puts each message of Shiplico on the event bus of Medusa, with `shiplico.` in front of its name. A subscriber of your project can listen to them, for example to `shiplico.label.refused`:
+
+```ts
+import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
+
+export default async function labelRefused({ event: { data } }: SubscriberArgs<{ order: { id: string } }>) {
+  // Tell your team.
+}
+
+export const config: SubscriberConfig = {
+  event: "shiplico.label.refused",
+}
+```
+
+Shiplico only sends the events that you chose for the address. The page "Webhooks" of the documentation lists them.
