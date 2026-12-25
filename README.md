@@ -123,6 +123,18 @@ docker run -d --name shiplico-tests -p 5432:5432 -e POSTGRES_PASSWORD=postgres p
 DB_USERNAME=postgres DB_PASSWORD=postgres npm test
 ```
 
+### Release
+
+The commits follow [Conventional Commits](https://www.conventionalcommits.org/). To publish a version, merge `main` into `stable`:
+
+```bash
+git switch stable
+git merge main
+git push
+```
+
+GitHub runs the tests, then chooses the number from the commits: `fix` changes `0.0.1`, `feat` changes `0.1.0`, and `feat!` changes `1.0.0`. It writes the changelog and creates the release.
+
 ## License
 
 This plugin is released under the [MIT license](LICENSE).
