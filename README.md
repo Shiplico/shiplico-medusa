@@ -30,7 +30,7 @@ The plugin works with Medusa 2.25 or later and Node.js 22 or later.
 3. Install the plugin in your Medusa project:
 
 ```bash
-npm install https://github.com/Shiplico/shiplico-medusa/releases/download/v0.1.0/shiplico-medusa-0.1.0.tgz
+npm install shiplico-medusa
 ```
 
 4. Add the plugin to `medusa-config.ts`:
