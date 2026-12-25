@@ -18,3 +18,7 @@ Shiplico can read the orders of a Medusa shop without a plugin, with a secret AP
 | Plan | All the plans | Pro, Business or Scale, because the plugin uses the API |
 
 Use one method only, or the orders arrive twice.
+
+## Compatibility
+
+The plugin works with Medusa 2.25 or later and Node.js 22 or later.
