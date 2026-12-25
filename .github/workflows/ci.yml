@@ -32,7 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: npm install
+      # A push on stable tests with the published SDK, like a shop does.
+      - run: npm install ${{ github.ref != 'refs/heads/stable' && 'github:Shiplico/shiplico-sdk-typescript' || '' }}
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
