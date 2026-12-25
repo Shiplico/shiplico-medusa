@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/utils"
 import {
   addShippingMethodToCartWorkflow,
+  capturePaymentWorkflow,
   completeCartWorkflow,
   createCartWorkflow,
   createPaymentCollectionForCartWorkflow,
@@ -162,4 +163,20 @@ export async function placeOrder(
   })
 
   return order.id
+}
+
+export async function capture(
+  container: MedusaContainer,
+  orderId: string
+): Promise<void> {
+  const { data: [order] } = await container
+    .resolve(ContainerRegistrationKeys.QUERY)
+    .graph({
+      entity: "order",
+      fields: ["payment_collections.payments.id"],
+      filters: { id: orderId },
+    })
+  await capturePaymentWorkflow(container).run({
+    input: { payment_id: order.payment_collections![0]!.payments![0]!.id },
+  })
 }
