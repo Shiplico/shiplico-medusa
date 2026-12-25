@@ -1,3 +1,4 @@
+import jwt from "jsonwebtoken"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import {
   ContainerRegistrationKeys,
@@ -179,4 +180,32 @@ export async function capture(
   await capturePaymentWorkflow(container).run({
     input: { payment_id: order.payment_collections![0]!.payments![0]!.id },
   })
+}
+
+/**
+ * Gives the headers of a user of the admin.
+ */
+export async function createAdmin(
+  container: MedusaContainer
+): Promise<Record<string, string>> {
+  const user = await container
+    .resolve(Modules.USER)
+    .createUsers({ email: "admin@example.com" })
+  const identity = await container.resolve(Modules.AUTH).createAuthIdentities({
+    provider_identities: [
+      { provider: "emailpass", entity_id: "admin@example.com" },
+    ],
+    app_metadata: { user_id: user.id },
+  })
+  const token = jwt.sign(
+    {
+      actor_id: user.id,
+      actor_type: "user",
+      auth_identity_id: identity.id,
+    },
+    "test",
+    { expiresIn: "1d" }
+  )
+
+  return { authorization: `Bearer ${token}` }
 }
