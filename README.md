@@ -109,3 +109,18 @@ export const config: SubscriberConfig = {
 ```
 
 Shiplico only sends the events that you chose for the address. The page "Webhooks" of the documentation lists them.
+
+## Development
+
+```bash
+npm install
+npm run typecheck
+npm run build
+```
+
+The tests start a real Medusa server. They need PostgreSQL and use the build of the plugin:
+
+```bash
+docker run -d --name shiplico-tests -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:16
+DB_USERNAME=postgres DB_PASSWORD=postgres npm test
+```
