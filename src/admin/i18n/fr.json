@@ -1,0 +1,16 @@
+{
+  "shiplico": {
+    "absent": "La commande n’est pas encore dans Shiplico. Elle part quand elle est payée.",
+    "failed": "Shiplico ne répond pas.",
+    "send": "Envoyer à nouveau",
+    "sent": "La commande part dans quelques secondes.",
+    "status": {
+      "pending": "En attente",
+      "ready": "Prête",
+      "blocked": "À corriger",
+      "processing": "En cours",
+      "labelled": "Étiquetée",
+      "excluded": "Exclue"
+    }
+  }
+}
