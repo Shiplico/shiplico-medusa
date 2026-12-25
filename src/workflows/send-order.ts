@@ -1,7 +1,11 @@
-import { createWorkflow, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
+import {
+  createHook,
+  createWorkflow,
+  WorkflowResponse,
+} from "@medusajs/framework/workflows-sdk"
 import { getOrderDetailWorkflow } from "@medusajs/medusa/core-flows"
 import { ORDER_FIELDS, type ShopOrder } from "../lib/describe-order"
-import { sendOrderStep } from "./steps/send-order"
+import { sendOrderStep, type SendOrderStepInput } from "./steps/send-order"
 
 export type SendOrderToShiplicoInput = {
   order_id: string
@@ -19,6 +23,12 @@ export const sendOrderToShiplicoWorkflow = createWorkflow(
       input: { order_id: input.order_id, fields: ORDER_FIELDS },
     }) as unknown as ShopOrder
 
-    return new WorkflowResponse(sendOrderStep({ order }))
+    // Medusa has no field for a pickup point, so the project of the merchant gives it here.
+    const orderDescribed = createHook("orderDescribed", { order })
+    const additions = orderDescribed.getResult() as SendOrderStepInput["additions"]
+
+    return new WorkflowResponse(sendOrderStep({ order, additions }), {
+      hooks: [orderDescribed],
+    })
   }
 )

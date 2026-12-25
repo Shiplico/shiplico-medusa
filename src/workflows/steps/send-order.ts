@@ -1,11 +1,12 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
-import { APIError, ConflictError } from "@shiplico/sdk"
+import { APIError, ConflictError, type OrderParams } from "@shiplico/sdk"
 import { describeOrder, isWaiting, type ShopOrder } from "../../lib/describe-order"
 import { SHIPLICO_MODULE } from "../../modules/shiplico"
 
 export type SendOrderStepInput = {
   order: ShopOrder
+  additions?: Partial<OrderParams>
 }
 
 export const sendOrderStepId = "send-order-to-shiplico-step"
@@ -13,7 +14,7 @@ export const sendOrderStepId = "send-order-to-shiplico-step"
 export const sendOrderStep = createStep(
   // The interval moves the step to the background, so the checkout never waits for Shiplico.
   { name: sendOrderStepId, maxRetries: 12, retryInterval: 1800 },
-  async ({ order }: SendOrderStepInput, { container }) => {
+  async ({ order, additions }: SendOrderStepInput, { container }) => {
     if (!isWaiting(order)) {
       return new StepResponse({ is_sent: false })
     }
@@ -22,7 +23,7 @@ export const sendOrderStep = createStep(
     try {
       await container
         .resolve(SHIPLICO_MODULE)
-        .sendOrder(order.id, describeOrder(order))
+        .sendOrder(order.id, { ...describeOrder(order), ...additions })
     } catch (error) {
       // The order is in a batch or has a label in Shiplico, so the change comes too late.
       if (error instanceof ConflictError) {
