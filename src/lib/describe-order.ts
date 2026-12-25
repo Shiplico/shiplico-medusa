@@ -36,6 +36,17 @@ export type ShopOrder = {
 }
 
 /**
+ * Tells whether the order is paid in full and waits for its parcel.
+ */
+export function isWaiting(order: ShopOrder): boolean {
+  return (
+    order.payment_status === "captured" &&
+    order.fulfillment_status === "not_fulfilled" &&
+    shippable(order).length > 0
+  )
+}
+
+/**
  * Describes an order of Medusa in the format of the API of Shiplico.
  */
 export function describeOrder(order: ShopOrder): OrderParams {
