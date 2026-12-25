@@ -22,3 +22,34 @@ Use one method only, or the orders arrive twice.
 ## Compatibility
 
 The plugin works with Medusa 2.25 or later and Node.js 22 or later.
+
+## Installation
+
+1. In Shiplico, click **Add a shop** and choose the source **CSV file**. This source receives the orders of the plugin.
+2. Open **API keys** and create a key.
+3. Install the plugin in your Medusa project:
+
+```bash
+npm install https://github.com/Shiplico/shiplico-medusa/releases/download/v0.1.0/shiplico-medusa-0.1.0.tgz
+```
+
+4. Add the plugin to `medusa-config.ts`:
+
+```ts
+module.exports = defineConfig({
+  // ...
+  plugins: [
+    {
+      resolve: "shiplico-medusa",
+      options: {
+        apiKey: process.env.SHIPLICO_KEY,
+        apiUrl: process.env.SHIPLICO_API,
+        webhookSecret: process.env.SHIPLICO_WEBHOOK_SECRET,
+        weightUnit: "g",
+      },
+    },
+  ],
+})
+```
+
+5. In Shiplico, open **Webhooks** and add the address `https://<your Medusa server>/hooks/shiplico` with the event **label.created**. Copy the secret into `SHIPLICO_WEBHOOK_SECRET`.
