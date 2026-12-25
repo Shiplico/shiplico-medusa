@@ -62,3 +62,14 @@ module.exports = defineConfig({
 | `apiUrl` | Required. The address of Shiplico with `api.` in front of its name |
 | `webhookSecret` | The secret of the webhook address. Without it, the plugin refuses every message |
 | `weightUnit` | `kg`, `g`, `lb` or `oz`. Medusa has no unit of weight. Without this option, Shiplico uses the unit of its settings |
+
+## How it works
+
+1. An order is paid in full. The plugin sends it to Shiplico in the background, so the checkout never waits for Shiplico.
+2. If Shiplico does not answer, the plugin tries again every 30 minutes, up to 12 times.
+3. The page of the order in the admin shows the state of the order in Shiplico and what to correct. **Send again** sends the order after a correction.
+4. You create the label in Shiplico. The plugin creates the fulfillment if the order has none, then its shipment with the tracking number.
+
+An item that needs no delivery is not sent. If a variant and its product have no weight, the order goes without a weight: the plugin never invents a weight. The number of a specimen label never arrives in the shop. If an order leaves in several parcels, only the first number goes to Medusa.
+
+The attempts survive a restart of the server only with the [Redis Workflow Engine](https://docs.medusajs.com/resources/infrastructure-modules/workflow-engine/redis), which Medusa recommends in production.
