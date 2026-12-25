@@ -73,3 +73,21 @@ module.exports = defineConfig({
 An item that needs no delivery is not sent. If a variant and its product have no weight, the order goes without a weight: the plugin never invents a weight. The number of a specimen label never arrives in the shop. If an order leaves in several parcels, only the first number goes to Medusa.
 
 The attempts survive a restart of the server only with the [Redis Workflow Engine](https://docs.medusajs.com/resources/infrastructure-modules/workflow-engine/redis), which Medusa recommends in production.
+
+## Pickup points
+
+Medusa has no field for a pickup point. If your project saves one, give it to the plugin with the `orderDescribed` hook, in a file of `src/workflows/hooks`:
+
+```ts
+import { StepResponse } from "@medusajs/framework/workflows-sdk"
+import { sendOrderToShiplicoWorkflow } from "shiplico-medusa/workflows"
+
+sendOrderToShiplicoWorkflow.hooks.orderDescribed(async ({ order }) => {
+  return new StepResponse({
+    pickupPoint: order.metadata?.pickup_point,
+    pickupNetwork: "mondial_relay",
+  })
+})
+```
+
+`pickupPoint` has six digits. `pickupNetwork` is `colissimo` or `mondial_relay`. The hook can change every field of the order. The page "API" of the Shiplico documentation lists the fields.
