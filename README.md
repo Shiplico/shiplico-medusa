@@ -43,7 +43,6 @@ module.exports = defineConfig({
       resolve: "shiplico-medusa",
       options: {
         apiKey: process.env.SHIPLICO_KEY,
-        apiUrl: process.env.SHIPLICO_API,
         webhookSecret: process.env.SHIPLICO_WEBHOOK_SECRET,
         weightUnit: "g",
       },
@@ -59,7 +58,6 @@ module.exports = defineConfig({
 | Option | Content |
 |---|---|
 | `apiKey` | Required. The API key of the shop |
-| `apiUrl` | Required. The address of Shiplico with `api.` in front of its name |
 | `webhookSecret` | The secret of the webhook address. Without it, the plugin refuses every message |
 | `weightUnit` | `kg`, `g`, `lb` or `oz`. Medusa has no unit of weight. Without this option, Shiplico uses the unit of its settings |
 
