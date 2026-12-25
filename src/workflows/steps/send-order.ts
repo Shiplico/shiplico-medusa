@@ -11,7 +11,8 @@ export type SendOrderStepInput = {
 export const sendOrderStepId = "send-order-to-shiplico-step"
 
 export const sendOrderStep = createStep(
-  sendOrderStepId,
+  // The interval moves the step to the background, so the checkout never waits for Shiplico.
+  { name: sendOrderStepId, maxRetries: 12, retryInterval: 1800 },
   async ({ order }: SendOrderStepInput, { container }) => {
     if (!isWaiting(order)) {
       return new StepResponse({ is_sent: false })
