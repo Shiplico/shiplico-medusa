@@ -10,6 +10,8 @@ export type ShiplicoPluginOptions = {
   apiKey: string
   /** The address of Shiplico, with "api." in front of its name. */
   apiUrl: string
+  /** Medusa has no unit of weight. Without this option, Shiplico uses the unit of its settings. */
+  weightUnit?: "kg" | "g" | "lb" | "oz"
 }
 
 export default class ShiplicoModuleService {
@@ -31,7 +33,10 @@ export default class ShiplicoModuleService {
   }
 
   async sendOrder(id: string, order: OrderParams): Promise<Order> {
-    return await this.client.orders.send(id, order)
+    return await this.client.orders.send(id, {
+      weightUnit: this.options.weightUnit,
+      ...order,
+    })
   }
 
   async retrieveOrder(id: string): Promise<Order> {
