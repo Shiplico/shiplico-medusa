@@ -53,3 +53,12 @@ module.exports = defineConfig({
 ```
 
 5. In Shiplico, open **Webhooks** and add the address `https://<your Medusa server>/hooks/shiplico` with the event **label.created**. Copy the secret into `SHIPLICO_WEBHOOK_SECRET`.
+
+## Options
+
+| Option | Content |
+|---|---|
+| `apiKey` | Required. The API key of the shop |
+| `apiUrl` | Required. The address of Shiplico with `api.` in front of its name |
+| `webhookSecret` | The secret of the webhook address. Without it, the plugin refuses every message |
+| `weightUnit` | `kg`, `g`, `lb` or `oz`. Medusa has no unit of weight. Without this option, Shiplico uses the unit of its settings |
