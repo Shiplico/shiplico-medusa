@@ -1,0 +1,16 @@
+{
+  "shiplico": {
+    "absent": "The order is not in Shiplico yet. It leaves when it is paid.",
+    "failed": "Shiplico does not answer.",
+    "send": "Send again",
+    "sent": "The order leaves in a few seconds.",
+    "status": {
+      "pending": "Pending",
+      "ready": "Ready",
+      "blocked": "To fix",
+      "processing": "In progress",
+      "labelled": "Labelled",
+      "excluded": "Excluded"
+    }
+  }
+}
