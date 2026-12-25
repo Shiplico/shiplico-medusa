@@ -124,3 +124,7 @@ The tests start a real Medusa server. They need PostgreSQL and use the build of 
 docker run -d --name shiplico-tests -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:16
 DB_USERNAME=postgres DB_PASSWORD=postgres npm test
 ```
+
+## License
+
+This plugin is released under the [MIT license](LICENSE).
