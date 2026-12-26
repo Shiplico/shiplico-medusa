@@ -38,6 +38,29 @@ describe("describeOrder", () => {
     expect(describeOrder(order({ items })).weight).toBe("0.8")
   })
 
+  it("describes the articles for customs", () => {
+    const items = [
+      {
+        title: "Soap",
+        variant_sku: "SOAP",
+        quantity: 2,
+        total: 15.6,
+        tax_total: 2.6,
+        variant: { weight: 0.1, product: { hs_code: "3401.11", origin_country: "fr" } },
+      },
+      { title: "Guide", quantity: 1, requires_shipping: false },
+    ]
+    const totals = { currency_code: "eur", shipping_total: 15.48, shipping_tax_total: 2.58 }
+
+    expect(describeOrder(order({ items, ...totals }))).toMatchObject({
+      articles: [
+        { name: "Soap", quantity: 2, unitPrice: 650, reference: "SOAP", hsCode: "340111", origin: "FR" },
+      ],
+      currency: "EUR",
+      shippingPrice: 1290,
+    })
+  })
+
   it("never invents a weight", () => {
     const items = [
       { quantity: 1, variant: { weight: 1 } },
