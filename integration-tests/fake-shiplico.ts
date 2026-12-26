@@ -12,6 +12,8 @@ export class FakeShiplico {
   static readonly url = `http://localhost:${PORT}`
   calls: Call[] = []
   answers: Answer[] = []
+  /** The modes have their own answer, because Medusa reads them when it starts. */
+  modes: ReturnType<typeof deliveryMode>[] = []
   private server?: Server
 
   async start(): Promise<void> {
@@ -19,6 +21,11 @@ export class FakeShiplico {
       const chunks: Buffer[] = []
       request.on("data", (chunk) => chunks.push(chunk))
       request.on("end", () => {
+        if (request.url === "/delivery-modes") {
+          response.writeHead(200, { "Content-Type": "application/ld+json" })
+          response.end(JSON.stringify({ member: this.modes, totalItems: this.modes.length }))
+          return
+        }
         const text = Buffer.concat(chunks).toString()
         this.calls.push({
           method: request.method!,
@@ -44,6 +51,19 @@ export class FakeShiplico {
   reset(): void {
     this.calls = []
     this.answers = []
+  }
+}
+
+export function deliveryMode(name: string, amount: number) {
+  return {
+    id: "01a2b37d-e983-759f-9665-cf30719afbec",
+    name,
+    description: "2 working days",
+    carrier: "ups",
+    carrierName: "UPS",
+    service: "ups_standard",
+    currency: "USD",
+    prices: [{ country: "US", maxWeight: 1000, amount }],
   }
 }
 

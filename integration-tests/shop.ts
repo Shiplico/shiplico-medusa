@@ -24,6 +24,8 @@ import {
 export type Shop = {
   regionId: string
   salesChannelId: string
+  serviceZoneId: string
+  shippingProfileId: string
   shippingOptionId: string
   variantId: string
 }
@@ -67,6 +69,10 @@ export async function createShop(container: MedusaContainer): Promise<Shop> {
     {
       [Modules.STOCK_LOCATION]: { stock_location_id: location.id },
       [Modules.FULFILLMENT]: { fulfillment_provider_id: "manual_manual" },
+    },
+    {
+      [Modules.STOCK_LOCATION]: { stock_location_id: location.id },
+      [Modules.FULFILLMENT]: { fulfillment_provider_id: "shiplico_shiplico" },
     },
     {
       [Modules.STOCK_LOCATION]: { stock_location_id: location.id },
@@ -119,21 +125,53 @@ export async function createShop(container: MedusaContainer): Promise<Shop> {
   return {
     regionId: region.id,
     salesChannelId: channel.id,
+    serviceZoneId: set.service_zones[0].id,
+    shippingProfileId: profile.id,
     shippingOptionId: option.id,
     variantId: product.variants[0].id,
   }
 }
 
-export async function placeOrder(
+/**
+ * Creates the shipping option of a delivery mode, as the admin does.
+ */
+export async function createCalculatedOption(
   container: MedusaContainer,
-  shop: Shop
+  shop: Shop,
+  modeId: string
+): Promise<string> {
+  const { result: [option] } = await createShippingOptionsWorkflow(container).run({
+    input: [
+      {
+        name: "UPS at home",
+        price_type: "calculated",
+        provider_id: "shiplico_shiplico",
+        service_zone_id: shop.serviceZoneId,
+        shipping_profile_id: shop.shippingProfileId,
+        type: { label: "Tracked", description: "2 working days", code: "tracked" },
+        data: { id: modeId },
+        rules: [
+          { attribute: "enabled_in_store", value: "true", operator: "eq" },
+          { attribute: "is_return", value: "false", operator: "eq" },
+        ],
+      },
+    ],
+  })
+
+  return option.id
+}
+
+export async function createCart(
+  container: MedusaContainer,
+  shop: Shop,
+  quantity = 2
 ): Promise<string> {
   const { result: cart } = await createCartWorkflow(container).run({
     input: {
       region_id: shop.regionId,
       sales_channel_id: shop.salesChannelId,
       email: "buyer@example.com",
-      items: [{ variant_id: shop.variantId, quantity: 2 }],
+      items: [{ variant_id: shop.variantId, quantity }],
       shipping_address: {
         first_name: "Alix",
         last_name: "Example",
@@ -146,12 +184,21 @@ export async function placeOrder(
       },
     },
   })
+
+  return cart.id
+}
+
+export async function placeOrder(
+  container: MedusaContainer,
+  shop: Shop
+): Promise<string> {
+  const cartId = await createCart(container, shop)
   await addShippingMethodToCartWorkflow(container).run({
-    input: { cart_id: cart.id, options: [{ id: shop.shippingOptionId }] },
+    input: { cart_id: cartId, options: [{ id: shop.shippingOptionId }] },
   })
   const { result: collection } =
     await createPaymentCollectionForCartWorkflow(container).run({
-      input: { cart_id: cart.id },
+      input: { cart_id: cartId },
     })
   await createPaymentSessionsWorkflow(container).run({
     input: {
@@ -160,7 +207,7 @@ export async function placeOrder(
     },
   })
   const { result: order } = await completeCartWorkflow(container).run({
-    input: { id: cart.id },
+    input: { id: cartId },
   })
 
   return order.id

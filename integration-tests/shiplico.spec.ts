@@ -6,8 +6,16 @@ import {
   createApiKeysWorkflow,
   linkSalesChannelsToApiKeyWorkflow,
 } from "@medusajs/medusa/core-flows"
-import { FakeShiplico, shiplicoOrder } from "./fake-shiplico"
-import { capture, createAdmin, createShop, placeOrder, type Shop } from "./shop"
+import { deliveryMode, FakeShiplico, shiplicoOrder } from "./fake-shiplico"
+import {
+  capture,
+  createAdmin,
+  createCalculatedOption,
+  createCart,
+  createShop,
+  placeOrder,
+  type Shop,
+} from "./shop"
 
 jest.setTimeout(120_000)
 
@@ -53,6 +61,19 @@ medusaIntegrationTestRunner({
           filters: { id: orderId },
         })
       return data[0] as any
+    }
+
+    async function headers() {
+      const { result: [key] } = await createApiKeysWorkflow(getContainer()).run({
+        input: { api_keys: [{ title: "Shop", type: "publishable", created_by: "" }] },
+      })
+      await linkSalesChannelsToApiKeyWorkflow(getContainer()).run({
+        input: { id: key.id, add: [shop.salesChannelId] },
+      })
+      return {
+        headers: { "x-publishable-api-key": key.token },
+        validateStatus: () => true,
+      }
     }
 
     async function receive(type: string, data = {}, secret = SECRET) {
@@ -128,6 +149,66 @@ medusaIntegrationTestRunner({
       expect(shiplico.calls[0].body).toMatchObject(point)
     })
 
+    describe("the delivery modes of the checkout", () => {
+      it("shows the price of the cart, then sends the name of the mode", async () => {
+        const mode = deliveryMode("Tracked delivery", 990)
+        shiplico.modes = [mode]
+        await receive("delivery_modes.updated")
+        const option = await createCalculatedOption(getContainer(), shop, mode.id)
+        const cart = await createCart(getContainer(), shop)
+        const options = await headers()
+
+        const { data } = await api.post(
+          `/store/shipping-options/${option}/calculate`,
+          { cart_id: cart },
+          options
+        )
+        expect(data.shipping_option).toMatchObject({ amount: 9.9, is_tax_inclusive: true })
+
+        shiplico.modes = [deliveryMode("Tracked delivery", 1290)]
+        await receive("delivery_modes.updated")
+        orderId = await placeOrder(getContainer(), { ...shop, shippingOptionId: option })
+        await capture(getContainer(), orderId)
+        await settle()
+        expect(shiplico.calls.at(-1)!.body).toMatchObject({
+          deliveryMode: "Tracked delivery",
+          shippingPrice: 1290,
+        })
+      })
+
+      it("refuses a cart that is too heavy, and leaves the cart usable", async () => {
+        const mode = deliveryMode("Tracked delivery", 990)
+        shiplico.modes = [mode]
+        await receive("delivery_modes.updated")
+        const option = await createCalculatedOption(getContainer(), shop, mode.id)
+        const options = await headers()
+        const heavy = await createCart(getContainer(), shop, 3)
+
+        const { data } = await api.post(
+          `/store/shipping-options/${option}/calculate`,
+          { cart_id: heavy },
+          options
+        )
+        expect(data.shipping_option.amount).toBeUndefined()
+        const refusal = await api.post(
+          `/store/carts/${heavy}/shipping-methods`,
+          { option_id: option },
+          options
+        )
+        expect(refusal.status).toBe(400)
+
+        const cart = await createCart(getContainer(), shop)
+        await api.post(`/store/carts/${cart}/shipping-methods`, { option_id: option }, options)
+        const { data: added } = await api.post(
+          `/store/carts/${cart}/line-items`,
+          { variant_id: shop.variantId, quantity: 1 },
+          options
+        )
+        expect(added.cart.items[0].quantity).toBe(3)
+        expect(added.cart.shipping_methods).toEqual([])
+      })
+    })
+
     describe("the pickup points of the buyer", () => {
       const relay = {
         id: "066974",
@@ -138,19 +219,6 @@ medusaIntegrationTestRunner({
         city: "Austin",
         latitude: 30.27,
         longitude: -97.74,
-      }
-
-      async function headers() {
-        const { result: [key] } = await createApiKeysWorkflow(getContainer()).run({
-          input: { api_keys: [{ title: "Shop", type: "publishable", created_by: "" }] },
-        })
-        await linkSalesChannelsToApiKeyWorkflow(getContainer()).run({
-          input: { id: key.id, add: [shop.salesChannelId] },
-        })
-        return {
-          headers: { "x-publishable-api-key": key.token },
-          validateStatus: () => true,
-        }
       }
 
       it("shows the points, then sends the choice", async () => {

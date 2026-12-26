@@ -1,4 +1,4 @@
-import { defineConfig } from "@medusajs/framework/utils"
+import { defineConfig, Modules } from "@medusajs/framework/utils"
 
 module.exports = defineConfig({
   projectConfig: {
@@ -12,6 +12,26 @@ module.exports = defineConfig({
     },
   },
   admin: { disable: true },
+  modules: [
+    {
+      key: Modules.FULFILLMENT,
+      resolve: "@medusajs/medusa/fulfillment",
+      options: {
+        providers: [
+          { resolve: "@medusajs/medusa/fulfillment-manual", id: "manual" },
+          {
+            resolve: "shiplico-medusa/providers/shiplico",
+            id: "shiplico",
+            options: {
+              apiKey: "test-key",
+              apiUrl: process.env.SHIPLICO_API,
+              weightUnit: "g",
+            },
+          },
+        ],
+      },
+    },
+  ],
   plugins: [
     {
       resolve: "..",
