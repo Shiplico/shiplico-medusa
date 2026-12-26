@@ -1,4 +1,4 @@
-import type { OrderParams, Recipient } from "@shiplico/sdk"
+import type { Article, OrderParams, Recipient } from "@shiplico/sdk"
 
 export const ORDER_FIELDS = [
   "id",
@@ -10,16 +10,31 @@ export const ORDER_FIELDS = [
   "shipping_methods.name",
   "items.*",
   "items.variant.weight",
+  "items.variant.hs_code",
+  "items.variant.origin_country",
   "items.variant.product.weight",
+  "items.variant.product.hs_code",
+  "items.variant.product.origin_country",
+  "currency_code",
+  "total",
+  "shipping_total",
+  "shipping_tax_total",
 ]
 
+type Customs = {
+  weight?: number | null
+  hs_code?: string | null
+  origin_country?: string | null
+}
+
 type Item = {
+  title?: string | null
+  variant_sku?: string | null
   quantity: unknown
+  total?: unknown
+  tax_total?: unknown
   requires_shipping?: boolean | null
-  variant?: {
-    weight?: number | null
-    product?: { weight?: number | null } | null
-  } | null
+  variant?: (Customs & { product?: Customs | null }) | null
 }
 
 export type ShopOrder = {
@@ -33,6 +48,9 @@ export type ShopOrder = {
   shipping_address?: Record<string, any> | null
   shipping_methods?: ({ name?: string | null } | null)[] | null
   items?: (Item | null)[] | null
+  currency_code?: string | null
+  shipping_total?: unknown
+  shipping_tax_total?: unknown
 }
 
 /**
@@ -56,7 +74,42 @@ export function describeOrder(order: ShopOrder): OrderParams {
     weight: weigh(order),
     placedAt: new Date(order.created_at).toISOString(),
     recipient: describeRecipient(order),
+    articles: shippable(order).map(describeArticle),
+    currency: order.currency_code?.toUpperCase() ?? null,
+    shippingPrice:
+      order.shipping_total === undefined
+        ? null
+        : cents(Number(order.shipping_total) - Number(order.shipping_tax_total ?? 0)),
   }
+}
+
+/**
+ * Describes an article for the customs declaration, with its price after the discounts and without the taxes.
+ */
+function describeArticle(item: Item): Article {
+  const { variant } = item
+  const quantity = Number(item.quantity)
+  const code = (variant?.hs_code || variant?.product?.hs_code || "").replace(
+    /[\s.]/g,
+    ""
+  )
+
+  return {
+    name: item.title?.slice(0, 255) || "?",
+    quantity,
+    unitPrice: cents(
+      (Number(item.total ?? 0) - Number(item.tax_total ?? 0)) / quantity
+    ),
+    reference: item.variant_sku?.slice(0, 190) || null,
+    hsCode: /^(\d{6}|\d{8}|\d{10})$/.test(code) ? code : null,
+    origin:
+      (variant?.origin_country || variant?.product?.origin_country)?.toUpperCase() ||
+      null,
+  }
+}
+
+function cents(amount: number): number {
+  return Math.max(0, Math.round(amount * 100))
 }
 
 function shippable(order: ShopOrder): Item[] {
