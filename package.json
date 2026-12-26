@@ -10,10 +10,12 @@
     "url": "git+https://github.com/Shiplico/shiplico-medusa.git"
   },
   "files": [
-    ".medusa/server"
+    ".medusa/server",
+    "storefront"
   ],
   "exports": {
     "./package.json": "./package.json",
+    "./storefront/*": "./storefront/*",
     "./workflows": "./.medusa/server/src/workflows/index.js",
     "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js",
     "./modules/*": "./.medusa/server/src/modules/*/index.js",
