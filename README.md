@@ -2,7 +2,10 @@
 
 [![CI](https://github.com/Shiplico/shiplico-medusa/actions/workflows/ci.yml/badge.svg)](https://github.com/Shiplico/shiplico-medusa/actions/workflows/ci.yml)
 
-This Medusa plugin sends the paid orders of your shop to [Shiplico](https://github.com/Shiplico) and writes the tracking numbers in them.
+This plugin connects a Medusa shop to [Shiplico](https://github.com/Shiplico). It covers the two parts of a delivery:
+
+- **At the checkout**: your buyers see the carriers of the shop, with the price for their address and the weight of their cart.
+- **After the payment**: Shiplico gets the order, checks the address and makes the label. The tracking number arrives in the order.
 
 ## Do I need this plugin?
 
@@ -10,6 +13,7 @@ Shiplico can read the orders of a Medusa shop without a plugin, with a secret AP
 
 | | Without the plugin | With the plugin |
 |---|---|---|
+| Checkout | You type the prices in Medusa | The carriers and the prices of Shiplico |
 | Orders | You click **Read the orders** | They arrive when they are paid |
 | Access to your shop | A key that opens the whole Admin API | None: your server calls Shiplico |
 | Problems of an order | In Shiplico | In Shiplico and on the page of the order |
@@ -51,7 +55,7 @@ module.exports = defineConfig({
 })
 ```
 
-5. In Shiplico, open **Webhooks** and add the address `https://<your Medusa server>/hooks/shiplico` with the event **label.created**. Copy the secret into `SHIPLICO_WEBHOOK_SECRET`.
+5. In Shiplico, open **Webhooks** and add the address `https://<your Medusa server>/hooks/shiplico` with the events **label.created** and **delivery_modes.updated**. Copy the secret into `SHIPLICO_WEBHOOK_SECRET`.
 
 ## Options
 
@@ -60,6 +64,49 @@ module.exports = defineConfig({
 | `apiKey` | Required. The API key of the shop |
 | `webhookSecret` | The secret of the webhook address. Without it, the plugin refuses every message |
 | `weightUnit` | `kg`, `g`, `lb` or `oz`. Medusa has no unit of weight. Without this option, Shiplico uses the unit of its settings |
+
+## Checkout
+
+You choose the carriers, the countries and the prices under **Delivery modes** in Shiplico. The fulfillment provider of the plugin shows them at the checkout.
+
+1. Add the provider to `medusa-config.ts`. Keep the manual provider if your shop uses it:
+
+```ts
+module.exports = defineConfig({
+  // ...
+  modules: [
+    {
+      resolve: "@medusajs/medusa/fulfillment",
+      options: {
+        providers: [
+          { resolve: "@medusajs/medusa/fulfillment-manual", id: "manual" },
+          {
+            resolve: "shiplico-medusa/providers/shiplico",
+            id: "shiplico",
+            options: {
+              apiKey: process.env.SHIPLICO_KEY,
+              weightUnit: "g",
+            },
+          },
+        ],
+      },
+    },
+  ],
+})
+```
+
+2. In the admin of Medusa, open **Settings > Locations & Shipping** and add the provider **Shiplico** to your location.
+3. In the service zone, create a shipping option for each delivery mode. Choose the price type **Calculated**, the provider **Shiplico**, then the mode.
+
+The storefront reads the price of an option with `POST /store/shipping-options/{id}/calculate`, as for every calculated option of Medusa. The Next.js starter of Medusa already does it.
+
+- The option has no price when the mode does not go to the country of the buyer, when the cart is too heavy, or when the currency is different. Medusa then refuses the option.
+- The price includes the taxes.
+- The amount that gives a free delivery is the one of the articles, before the discounts.
+- An article without a weight counts for 0.
+- The server keeps a copy of the modes for 10 minutes. The event `delivery_modes.updated` refreshes the copy at once, on the server that receives it.
+
+You can give another name to the option. The plugin sends the name of the mode to Shiplico, which finds the service of your contract with it.
 
 ## How it works
 
@@ -79,8 +126,7 @@ The attempts survive a restart of the server only with the [Redis Workflow Engin
 The buyer chooses the point after the order, in your storefront. To use it:
 
 1. In Shiplico, select a carrier with pickup points under **Carriers**: Mondial Relay, Chronopost or GLS.
-2. In Medusa, create a shipping option, for example "Pickup point".
-3. In Shiplico, create a delivery rule that links the name of this option to the service with pickup points.
+2. In Shiplico, create a delivery mode with this service, then create its shipping option in Medusa. With a manual option, create a delivery rule in Shiplico that links the name of the option to the service.
 
 The plugin adds two routes to the store API. Like the other routes of the store, they need the header `x-publishable-api-key`:
 
