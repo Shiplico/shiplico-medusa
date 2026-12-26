@@ -9,6 +9,8 @@ import {
   type WebhookEvent,
   type WebhookHeaders,
 } from "@shiplico/sdk"
+import { deliveryModes } from "../../lib/delivery-modes"
+import type { WeightUnit } from "../../lib/weight"
 
 export type ShiplicoPluginOptions = {
   /** The key of the shop. */
@@ -16,7 +18,7 @@ export type ShiplicoPluginOptions = {
   /** The secret of the webhook address. It starts with "whsec_". */
   webhookSecret?: string
   /** Medusa has no unit of weight. Without this option, Shiplico uses the unit of its settings. */
-  weightUnit?: "kg" | "g" | "lb" | "oz"
+  weightUnit?: WeightUnit
   /** Another address of the API, for your tests. */
   apiUrl?: string
 }
@@ -56,6 +58,13 @@ export default class ShiplicoModuleService {
 
   async listPickupPoints(params: PickupPointListParams): Promise<PickupPoint[]> {
     return await this.client.pickupPoints.list(params)
+  }
+
+  /**
+   * Reads the modes that the fulfillment provider shows at the checkout again.
+   */
+  async refreshDeliveryModes(): Promise<void> {
+    await deliveryModes(this.options).refresh()
   }
 
   /**
