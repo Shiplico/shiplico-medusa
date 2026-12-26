@@ -4,6 +4,8 @@ import {
   Shiplico,
   type Order,
   type OrderParams,
+  type PickupPoint,
+  type PickupPointListParams,
   type WebhookEvent,
   type WebhookHeaders,
 } from "@shiplico/sdk"
@@ -46,6 +48,14 @@ export default class ShiplicoModuleService {
 
   async retrieveOrder(id: string): Promise<Order> {
     return await this.client.orders.retrieve(id)
+  }
+
+  get weightUnit(): ShiplicoPluginOptions["weightUnit"] {
+    return this.options.weightUnit
+  }
+
+  async listPickupPoints(params: PickupPointListParams): Promise<PickupPoint[]> {
+    return await this.client.pickupPoints.list(params)
   }
 
   /**
