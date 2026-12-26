@@ -70,6 +70,8 @@ module.exports = defineConfig({
 
 An item that needs no delivery is not sent. If a variant and its product have no weight, the order goes without a weight: the plugin never invents a weight. The number of a specimen label never arrives in the shop. If an order leaves in several parcels, only the first number goes to Medusa.
 
+For a parcel that needs a customs declaration, the plugin also sends the products and their prices without the taxes. It reads the `hs_code` and the `origin_country` of the variant, or the ones of the product.
+
 The attempts survive a restart of the server only with the [Redis Workflow Engine](https://docs.medusajs.com/resources/infrastructure-modules/workflow-engine/redis), which Medusa recommends in production.
 
 ## Pickup points
