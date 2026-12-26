@@ -1,4 +1,5 @@
 import type { Article, OrderParams, Recipient } from "@shiplico/sdk"
+import { readChoice } from "./pickup-point"
 
 export const ORDER_FIELDS = [
   "id",
@@ -6,6 +7,7 @@ export const ORDER_FIELDS = [
   "email",
   "created_at",
   "metadata",
+  "status",
   "shipping_address.*",
   "shipping_methods.name",
   "items.*",
@@ -42,6 +44,7 @@ export type ShopOrder = {
   display_id?: number | string | null
   email?: string | null
   created_at: string | Date
+  status?: string
   payment_status?: string
   fulfillment_status?: string
   metadata?: Record<string, unknown> | null
@@ -60,14 +63,20 @@ export function isWaiting(order: ShopOrder): boolean {
   return (
     order.payment_status === "captured" &&
     order.fulfillment_status === "not_fulfilled" &&
-    shippable(order).length > 0
+    isShippable(order)
   )
+}
+
+export function isShippable(order: ShopOrder): boolean {
+  return shippable(order).length > 0
 }
 
 /**
  * Describes an order of Medusa in the format of the API of Shiplico.
  */
 export function describeOrder(order: ShopOrder): OrderParams {
+  const choice = readChoice(order)
+
   return {
     reference: `#${order.display_id}`,
     deliveryMode: order.shipping_methods?.[0]?.name ?? "",
@@ -80,6 +89,10 @@ export function describeOrder(order: ShopOrder): OrderParams {
       order.shipping_total === undefined
         ? null
         : cents(Number(order.shipping_total) - Number(order.shipping_tax_total ?? 0)),
+    ...(choice && {
+      pickupPoint: choice.point,
+      pickupNetwork: choice.network,
+    }),
   }
 }
 
