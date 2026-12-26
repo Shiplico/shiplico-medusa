@@ -2,6 +2,10 @@ import { createHmac } from "node:crypto"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { sendOrderToShiplicoWorkflow } from "../.medusa/server/src/workflows"
+import {
+  createApiKeysWorkflow,
+  linkSalesChannelsToApiKeyWorkflow,
+} from "@medusajs/medusa/core-flows"
 import { FakeShiplico, shiplicoOrder } from "./fake-shiplico"
 import { capture, createAdmin, createShop, placeOrder, type Shop } from "./shop"
 
@@ -122,6 +126,78 @@ medusaIntegrationTestRunner({
       await settle()
 
       expect(shiplico.calls[0].body).toMatchObject(point)
+    })
+
+    describe("the pickup points of the buyer", () => {
+      const relay = {
+        id: "066974",
+        network: "mondial_relay",
+        name: "Corner Shop",
+        address: "8 Test Street",
+        postalCode: "78701",
+        city: "Austin",
+        latitude: 30.27,
+        longitude: -97.74,
+      }
+
+      async function headers() {
+        const { result: [key] } = await createApiKeysWorkflow(getContainer()).run({
+          input: { api_keys: [{ title: "Shop", type: "publishable", created_by: "" }] },
+        })
+        await linkSalesChannelsToApiKeyWorkflow(getContainer()).run({
+          input: { id: key.id, add: [shop.salesChannelId] },
+        })
+        return {
+          headers: { "x-publishable-api-key": key.token },
+          validateStatus: () => true,
+        }
+      }
+
+      it("shows the points, then sends the choice", async () => {
+        const url = `/store/shiplico/orders/${orderId}/pickup-points`
+        await capture(getContainer(), orderId)
+        await settle()
+        shiplico.reset()
+        const options = await headers()
+
+        shiplico.answers = [{ status: 200, body: { member: [relay], totalItems: 1 } }]
+        const { data } = await api.get(url, options)
+        expect(data).toMatchObject({ status: "choice", postalCode: "78701", chosen: null })
+        expect(data.points[0].address).toBe("8 Test Street, 78701 Austin")
+        expect(shiplico.calls[0].path).toContain("weight=800")
+
+        shiplico.answers = [
+          { status: 200, body: shiplicoOrder() },
+          { status: 200, body: { member: [relay], totalItems: 1 } },
+        ]
+        const answer = await api.post(url, { point: relay.id }, options)
+        await settle()
+        expect(answer.data).toEqual({ chosen: "Corner Shop, 8 Test Street, 78701 Austin" })
+        expect(shiplico.calls.at(-1)).toMatchObject({
+          method: "PUT",
+          body: { pickupPoint: "066974", pickupNetwork: "mondial_relay" },
+        })
+      })
+
+      it("shows nothing for a home delivery", async () => {
+        shiplico.answers = [{ status: 404 }]
+        const { data } = await api.get(
+          `/store/shiplico/orders/${orderId}/pickup-points`,
+          await headers()
+        )
+        expect(data).toEqual({ status: "none" })
+      })
+
+      it("refuses an unknown point and a late choice", async () => {
+        const url = `/store/shiplico/orders/${orderId}/pickup-points`
+        const options = await headers()
+
+        shiplico.answers = [{ status: 404 }, { status: 200, body: { member: [relay], totalItems: 1 } }]
+        expect((await api.post(url, { point: "000001" }, options)).status).toBe(422)
+
+        shiplico.answers = [{ status: 200, body: shiplicoOrder({ status: "labelled" }) }]
+        expect((await api.post(url, { point: relay.id }, options)).status).toBe(409)
+      })
     })
 
     it("accepts that the order already has a label in Shiplico", async () => {
