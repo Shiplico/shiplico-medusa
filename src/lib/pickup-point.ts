@@ -1,5 +1,6 @@
 import type { PickupPoint, PickupPointListParams } from "@shiplico/sdk"
 import { describeOrder, isShippable, type ShopOrder } from "./describe-order"
+import { GRAMS, type WeightUnit } from "./weight"
 
 /** Where the metadata of the order keeps the choice of the buyer. */
 export const PICKUP_POINT_KEY = "shiplico_pickup_point"
@@ -10,8 +11,6 @@ export type PickupChoice = {
   /** The name and the address of the point. */
   label: string
 }
-
-const GRAMS = { kg: 1000, g: 1, lb: 453.59237, oz: 28.349523125 }
 
 export function readChoice(order: ShopOrder): PickupChoice | null {
   const choice = order.metadata?.[PICKUP_POINT_KEY] as PickupChoice | undefined
@@ -36,7 +35,7 @@ export function canChoose(order: ShopOrder): boolean {
 export function describeSearch(
   order: ShopOrder,
   postalCode: string,
-  weightUnit?: keyof typeof GRAMS
+  weightUnit?: WeightUnit
 ): PickupPointListParams | null {
   const { deliveryMode, recipient, weight } = describeOrder(order)
   if (!deliveryMode || !recipient?.country || !postalCode) {
