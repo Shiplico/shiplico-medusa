@@ -23,7 +23,7 @@ export const sendOrderToShiplicoWorkflow = createWorkflow(
       input: { order_id: input.order_id, fields: ORDER_FIELDS },
     }) as unknown as ShopOrder
 
-    // Medusa has no field for a pickup point, so the project of the merchant gives it here.
+    // The project of the merchant can change every field here, for example with its own pickup points.
     const orderDescribed = createHook("orderDescribed", { order })
     const additions = orderDescribed.getResult() as SendOrderStepInput["additions"]
 
