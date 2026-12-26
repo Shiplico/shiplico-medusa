@@ -76,7 +76,87 @@ The attempts survive a restart of the server only with the [Redis Workflow Engin
 
 ## Pickup points
 
-Medusa has no field for a pickup point. If your project saves one, give it to the plugin with the `orderDescribed` hook, in a file of `src/workflows/hooks`:
+The buyer chooses the point after the order, in your storefront. To use it:
+
+1. In Shiplico, select a carrier with pickup points under **Carriers**: Mondial Relay, Chronopost or GLS.
+2. In Medusa, create a shipping option, for example "Pickup point".
+3. In Shiplico, create a delivery rule that links the name of this option to the service with pickup points.
+
+The plugin adds two routes to the store API. Like the other routes of the store, they need the header `x-publishable-api-key`:
+
+| Route | Content |
+|---|---|
+| `GET /store/shiplico/orders/{id}/pickup-points?postalCode=` | `status`, `points`, `postalCode` and `chosen`. The status is `none` when the order does not go to a pickup point |
+| `POST /store/shiplico/orders/{id}/pickup-points` | Send `point` and `postalCode`. The status 409 means that the parcel is already being prepared |
+
+The buyer can change the point until you create the label or put the order in a batch. The plugin saves the point in the metadata of the order, with the key `shiplico_pickup_point`.
+
+### Map
+
+The folder `storefront` of the package has a ready block with a list and a map. Copy its two files into the `public` folder of your storefront, and install the library of the map:
+
+```bash
+npm install leaflet
+```
+
+Then show this component in the page that confirms the order:
+
+```tsx
+"use client"
+
+import { useEffect } from "react"
+import "leaflet/dist/leaflet.css"
+
+const TEXTS = {
+  title: "Your pickup point",
+  explanation: "Choose where you want to collect your parcel.",
+  postalCode: "Postal code",
+  search: "Search",
+  map: "Map of the pickup points",
+  points: "Pickup points",
+  empty: "No pickup point is open here. Try another postal code.",
+  save: "Use this point",
+  saved: "Your parcel goes to this point",
+  change: "Change the point",
+  late: "Your parcel is already being prepared, so the point cannot change. Contact the shop.",
+  failure: "The pickup points are not available. Try again in a few minutes.",
+}
+
+export function PickupPoint({ orderId }: { orderId: string }) {
+  useEffect(() => {
+    async function load() {
+      const leaflet = await import("leaflet")
+      Object.assign(window, { L: leaflet.default ?? leaflet })
+      const script = document.createElement("script")
+      script.src = "/pickup-point.js"
+      script.onload = () => (window as any).ShiplicoPickupPoint.mountAll()
+      document.body.append(script)
+    }
+    load()
+  }, [])
+
+  return (
+    <div>
+      <link rel="stylesheet" href="/pickup-point.css" />
+      <div
+        hidden
+        suppressHydrationWarning
+        data-shiplico-pickup-point={`${process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL}/store/shiplico/orders/${orderId}/pickup-points`}
+        data-texts={JSON.stringify(TEXTS)}
+        data-headers={JSON.stringify({
+          "x-publishable-api-key": process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY,
+        })}
+      />
+    </div>
+  )
+}
+```
+
+The map comes from [OpenStreetMap](https://www.openstreetmap.org/copyright) and needs no key. OpenStreetMap receives the IP address of the buyer, so name it in the privacy policy of the shop. OpenStreetMap can block a shop with a lot of visits: such a shop gives the address of another provider in `data-tiles`, and its text in `data-attribution`.
+
+### Your own points
+
+If your project already saves a pickup point, give it to the plugin with the `orderDescribed` hook, in a file of `src/workflows/hooks`:
 
 ```ts
 import { StepResponse } from "@medusajs/framework/workflows-sdk"
