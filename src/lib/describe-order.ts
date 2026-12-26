@@ -10,6 +10,7 @@ export const ORDER_FIELDS = [
   "status",
   "shipping_address.*",
   "shipping_methods.name",
+  "shipping_methods.data",
   "items.*",
   "items.variant.weight",
   "items.variant.hs_code",
@@ -49,7 +50,9 @@ export type ShopOrder = {
   fulfillment_status?: string
   metadata?: Record<string, unknown> | null
   shipping_address?: Record<string, any> | null
-  shipping_methods?: ({ name?: string | null } | null)[] | null
+  shipping_methods?:
+    | ({ name?: string | null; data?: Record<string, unknown> | null } | null)[]
+    | null
   items?: (Item | null)[] | null
   currency_code?: string | null
   shipping_total?: unknown
@@ -76,10 +79,12 @@ export function isShippable(order: ShopOrder): boolean {
  */
 export function describeOrder(order: ShopOrder): OrderParams {
   const choice = readChoice(order)
+  const method = order.shipping_methods?.[0]
 
   return {
     reference: `#${order.display_id}`,
-    deliveryMode: order.shipping_methods?.[0]?.name ?? "",
+    // The merchant can give another name to the shipping option of a mode.
+    deliveryMode: String(method?.data?.shiplico_delivery_mode ?? method?.name ?? ""),
     weight: weigh(order),
     placedAt: new Date(order.created_at).toISOString(),
     recipient: describeRecipient(order),
