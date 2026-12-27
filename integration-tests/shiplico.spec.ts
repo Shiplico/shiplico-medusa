@@ -87,7 +87,6 @@ medusaIntegrationTestRunner({
           trackingUrl: `https://www.ups.com/track?tracknum=${NUMBER}`,
           trackingPage: null,
           isReturn: false,
-          simulated: false,
           ...data,
         },
       })
@@ -292,7 +291,6 @@ medusaIntegrationTestRunner({
     })
 
     it.each([
-      ["a specimen", "label.created", { simulated: true }],
       ["a return", "return.created", { isReturn: true }],
       ["another shop", "label.created", { order: { id: "1", reference: "#1" } }],
       ["a test", "ping", {}],

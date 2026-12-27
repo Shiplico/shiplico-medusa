@@ -6,8 +6,7 @@ export default async function labelCreated({
   event: { data },
   container,
 }: SubscriberArgs<ParcelEventData>) {
-  // The number of a specimen does not exist at the carrier.
-  if (!data.simulated && !data.isReturn && data.trackingNumber) {
+  if (!data.isReturn && data.trackingNumber) {
     await shipOrder(container, data)
   }
 }

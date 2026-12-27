@@ -115,7 +115,7 @@ You can give another name to the option. The plugin sends the name of the mode t
 3. The page of the order in the admin shows the state of the order in Shiplico and what to correct. **Send again** sends the order after a correction.
 4. You create the label in Shiplico. The plugin creates the fulfillment if the order has none, then its shipment with the tracking number.
 
-An item that needs no delivery is not sent. If a variant and its product have no weight, the order goes without a weight: the plugin never invents a weight. The number of a specimen label never arrives in the shop. If an order leaves in several parcels, only the first number goes to Medusa.
+An item that needs no delivery is not sent. If a variant and its product have no weight, the order goes without a weight: the plugin never invents a weight. If an order leaves in several parcels, only the first number goes to Medusa.
 
 For a parcel that needs a customs declaration, the plugin also sends the products and their prices without the taxes. It reads the `hs_code` and the `origin_country` of the variant, or the ones of the product.
 
