@@ -19,7 +19,6 @@ Shiplico can read the orders of a Medusa shop without a plugin, with a secret AP
 | Problems of an order | In Shiplico | In Shiplico and on the page of the order |
 | Pickup points | Not read | Sent by a hook of your project |
 | Tracking number | In the shipment | In the shipment |
-| Plan | All the plans | Pro, Business or Scale, because the plugin uses the API |
 
 Use one method only, or the orders arrive twice.
 
